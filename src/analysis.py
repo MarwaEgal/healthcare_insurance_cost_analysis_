@@ -175,32 +175,111 @@ final_df.head()
 
 #calculate summary statistics for the entire dataset and return a DataFrame - descriptive analysis
 def summarise_values(df):
+    descriptive_stats = df.describe()
 
+    return descriptive_stats
+
+summary_stats = summarise_values(final_df)
 
 
 #calculate statistics and record counts by categorical group, return DataFrame - comparitive analysis
-def summarise_by_group(df, group_col):
-    
-    
-    return  
+#calculate summary statistics and record counts by categorical group
+def summarise_by_group(df, group_col, value_col):
+    return (#return the grouped summary as a new DataFrame
+        df.groupby(group_col)[value_col]
+        .agg(
+            count = "size",
+            mean = "mean",
+            median = "median",
+            std = "std", 
+        )
+        .reset_index() #convert the grouped index back into a regular column
+    )
 
 #select records based on specified criteria, return a DataFrame - filtering and subsetting - Data selection
-def filter_data(df, criteria):
+def filter_data(df, filters):
+
+    filtered = df.copy()
+
+    for col, selected in filters.items():
+        filtered = filtered[filtered[col].isin(selected)]
+
+    return filtered
 
 
 #Histogram of charges - visualisation
-def plot_distribution(df):
+def plot_distribution(df, value_col):
+    fig, ax = plt.subplots()
+    ax.hist(df[value_col], bins=5, edgecolor="black")
+    ax.set_title(f"Distribution of {value_col}")
+    ax.set_xlabel(value_col)
+    ax.set_ylabel("Frequency")
+    fig.tight_layout()
+    return fig
+#notebook call
+fig = plot_distribution(cleaned_df, "charges")
+plt.show()
 
 #compare charge distributions across groups - visualisation
-def plot_group_box(df, group_col):
+def plot_group_box(df, group_col, value_col):
+    fig, ax = plt.subplots()
+    values, labels = [], []
+    
+    for name, group in df.groupby(group_col):
+        labels.append(name)
+        values.append(group[value_col])
+
+    ax.boxplot(values)
+    ax.set_xticks(range(1, len(labels) + 1),
+                  labels= labels)
+    ax.set_title(f"Cost distribution by {group_col}")
+
+    ax.set_xlabel(group_col)    
+    ax.set_ylabel("charges (£)")
+    fig.tight_layout()
+    return fig
 
 
 #ccompare mean or median charges across groups - visualisation
-def plot_group_bar():
+def plot_group_bar(df, group_col, value_col, statistic="median"):
+    summary = df.groupby(group_col)[value_col].agg(statistic)
+
+    fig, ax = plt.subplots(figsize=(7, 4))
+
+    ax.bar(summary.index, summary.values)
+
+    ax.set_title(f"{statistic.title()} {value_col} by {group_col}")
+
+    ax.set_xlabel(group_col)
+
+    ax.set_ylabel(value_col)
+
+    fig.tight_layout()
+
+    return fig
 
 
 #Scatter plot showing age or BMI against charges, colour by smoking status - visualisation
-def plot_relationship():
+def plot_relationship(df, x_col, y_col, group_col):
+
+    fig, ax = plt.subplots()
+
+    for name, group in df.groupby(group_col):
+
+        ax.scatter(group[x_col], group[y_col],
+                   label=name, alpha=0.65)
+
+    ax.set_title(f"{x_col} vs {y_col} by {group_col}")
+
+    ax.set_xlabel(x_col)
+
+    ax.set_ylabel(y_col)
+
+    ax.legend(title=group_col)
+
+    fig.tight_layout()
+
+    return fig
 
 
 
