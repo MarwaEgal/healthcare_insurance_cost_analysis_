@@ -7,7 +7,7 @@ required_columns = ["age", "sex", "bmi", "children", "smoker", "region", "charge
 
 age_labels = ["18-29", "30-39", "40-49", "50-59", "60+"]
 
-age_bins = [18, 30, 40, 50, 60, 100, float("inf")]
+age_bins = [18, 30, 40, 50, 60, float("inf")]
 
 numeric_columns = ["age", "bmi", "children", "charges"]
 
@@ -19,6 +19,7 @@ valid_categories = {
 bmi_bins = [0, 18.5, 25, 30, 100]
 
 bmi_labels = ["Underweight", "Healthy", "Overweight", "Obese"]
+
 
 #Extract data - read csv into a DataFrame
 def load_csv(path):
@@ -41,7 +42,6 @@ def inspect_data(df):
     for col in ["sex", "smoker", "region"]:
         print(col, df[col].unique())
 
-inspect_data(raw_df)
 
 
 #Transform - on a copy, check for duplicates, standardise and convert to numeric
@@ -61,16 +61,12 @@ def clean_data(df):
     
     return clean
 
-cleaned_df = clean_data(raw_df)
-
-print(cleaned_df)
-
-print(f"remaining duplicates: {cleaned_df.duplicated().sum()}")
+clean_df = clean_data(raw_df)
 
 
 #Create a DataFrame of Boolean flags
 def validate_data(df): 
-    df = cleaned_df.copy(deep=True)
+    df = clean_df.copy(deep=True)
 
     flags = pd.DataFrame(index=df.index)
     #age must be int, between 18 and 100 not 0
@@ -96,7 +92,7 @@ def validate_data(df):
 
     return flags
 
-flags = validate_data(cleaned_df)
+flags = validate_data(clean_df)
 flags
 
 
@@ -131,7 +127,7 @@ def create_features(df):
     
     return df
 
-featured_df = create_features(cleaned_df)
+featured_df = create_features(clean_df)
 featured_df.head() 
 
 #Save cleaned CSV to a new file and reload it into a DataFrame and verify integrity - load stage of etl
@@ -170,7 +166,40 @@ print(final_df.shape)
 print(final_df.dtypes)
 final_df.head()
 
+def identify_outliers(df, numeric_columns):
 
+    outliers = {}
+
+    for col in numeric_columns:
+
+        # Calculate quartiles
+        Q1 = np.nanpercentile(df[col], 25)
+        Q3 = np.nanpercentile(df[col], 75)
+
+        # Calculate interquartile range
+        IQR = Q3 - Q1
+
+        # Calculate lower and upper boundaries
+        lower = Q1 - 1.5 * IQR
+        upper = Q3 + 1.5 * IQR
+
+        # Identify potential outliers
+        outlier_rows = df[
+            (df[col] < lower) | (df[col] > upper)
+        ]
+
+        # Store results for each column
+        outliers[col] = {
+            "Q1": Q1,
+            "Q3": Q3,
+            "IQR": IQR,
+            "lower_bound": lower,
+            "upper_bound": upper,
+            "count": len(outlier_rows),
+            "rows": outlier_rows
+        }
+
+    return outliers
 
 
 #calculate summary statistics for the entire dataset and return a DataFrame - descriptive analysis
@@ -217,7 +246,7 @@ def plot_distribution(df, value_col):
     fig.tight_layout()
     return fig
 #notebook call
-fig = plot_distribution(cleaned_df, "charges")
+fig = plot_distribution(clean_df, "charges")
 plt.show()
 
 #compare charge distributions across groups - visualisation
