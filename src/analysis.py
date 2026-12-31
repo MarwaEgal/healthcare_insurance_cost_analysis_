@@ -16,7 +16,7 @@ valid_categories = {
     "smoker" : ["no", "yes"],
     "region" : ["northeast", "northwest", "southeast", "southwest"]
 }
-bmi_bins = [0, 18.5, 25, 30, 100]
+bmi_bins = [0, 18.5, 25, 30, float('inf')]
 
 bmi_labels = ["Underweight", "Healthy", "Overweight", "Obese"]
 
@@ -28,6 +28,7 @@ def load_csv(path):
 
 raw_df = load_csv("data/raw/insurance.csv")
 
+
 #Inspect - display sample data, shape, dtypes, nulls, duplicates and categories
 def inspect_data(df):
     print(f"Number of rows:\n{df.shape[0]}\n")
@@ -36,12 +37,12 @@ def inspect_data(df):
     print(f"Last 5 rows:\n{df.tail()}\n")
     print(f"Data types:\n{df.dtypes}\n")
     print(f"Missing values:\n{df.isna().sum()}\n")
-    print(f"Summary statistics:\n{df.describe()}:.2f\n")
+    print(f"Summary statistics:\n{df.describe().round(2)}\n")
     print(f"Duplicate count: {df.duplicated().sum()}\n")
     print(f"Duplicates:\n{df[df.duplicated(keep=False)]}\n")
+    # Display unique categorical values to identify inconsistencies before data cleaning
     for col in ["sex", "smoker", "region"]:
-        print(col, df[col].unique())
-
+        print(f"{col}: --> {df[col].unique().tolist()}")
 
 
 #Transform - on a copy, check for duplicates, standardise and convert to numeric
@@ -65,35 +66,40 @@ clean_df = clean_data(raw_df)
 
 
 #Create a DataFrame of Boolean flags
-def validate_data(df): 
-    df = clean_df.copy(deep=True)
+def validate_data_enhanced(df):
+    # Deep copy to prevent Side effects
+    df_check = df.copy(deep=True)
+    flags = pd.DataFrame(index=df_check.index)
 
-    flags = pd.DataFrame(index=df.index)
-    #age must be int, between 18 and 100 not 0
-    flags["invalid_age"] = ~df.age.between(18,100) | (df.age % 1 != 0)
+    # 1. Null/Missing Check across any required columns
+    flags["missing_values"] = df_check[required_columns].isnull().any(axis=1)
 
-    #bmi must be > 0 | large numbers reviewed rather than rejected
-    flags["invalid_bmi"] = ~(df.bmi > 0)
+    # 2. Age Validation: Numeric float vs int check & matching bounds
+    # Handles checking age between 18 and 100, and ensuring it has no fractional part
+    min_age, max_age = age_bins[0], age_bins[-2] # using defined age_bins boundaries dynamically
+    flags["invalid_age"] = (~df_check["age"].between(min_age, max_age)) | (df_check["age"] % 1 != 0)
 
-    #children must be int, greater than 0
-    flags["invalid_children"] = ~(df.children >= 0) | (df.children % 1 != 0)
+    # 3. BMI Validation: BMI must be numeric and positive
+    flags["invalid_bmi"] = ~(df_check["bmi"] > 0) | df_check["bmi"].isnull()
 
-    #charges must be >= 0, not missing
-    flags["invalid_charges"] = ~(df.charges >= 0)
+    # 4. Children Validation: Count must be non-negative integer
+    flags["invalid_children"] = ~(df_check["children"] >= 0) | (df_check["children"] % 1 != 0) | df_check["children"].isnull()
 
-    #sex must be either male of female
-    flags["invalid_sex"] = ~df.sex.isin(valid_categories["sex"])
+    # 5. Charges Validation: Must be a non-negative number
+    flags["invalid_charges"] = ~(df_check["charges"] >= 0) | df_check["charges"].isnull()
 
-    #smoker must be either yes or no
-    flags["invalid_smoker"] = ~df.smoker.isin(valid_categories["smoker"])
-
-    #region must be in 1 of the 4 regions
-    flags["invalid_region"] = ~df.region.isin(valid_categories["region"])
+    # 6. Categorical Validations dynamically checking against defined `valid_categories`
+    for col, categories in valid_categories.items():
+        flags[f"invalid_{col}"] = ~df_check[col].isin(categories)
 
     return flags
 
-flags = validate_data(clean_df)
-flags
+# Run the enhanced validation
+enhanced_flags = validate_data_enhanced(clean_df)
+
+# Print a neat summary of anomalies found
+print("--- Validation Summary (Number of Anomalies Found) ---")
+print(enhanced_flags.sum())
 
 
 #Feature Engineering - create new features, e.g. age group, bmi category, smoker status.
@@ -130,6 +136,7 @@ def create_features(df):
 featured_df = create_features(clean_df)
 featured_df.head() 
 
+
 #Save cleaned CSV to a new file and reload it into a DataFrame and verify integrity - load stage of etl
 def save_and_reload(df, output_path):
 
@@ -162,9 +169,6 @@ final_df = save_and_reload(
     "data/cleaned/insurance_cleaned.csv"
 )
 
-print(final_df.shape)
-print(final_df.dtypes)
-final_df.head()
 
 def identify_outliers(df, numeric_columns):
 
@@ -213,8 +217,9 @@ summary_stats = summarise_values(final_df)
 
 #calculate statistics and record counts by categorical group, return DataFrame - comparitive analysis
 #calculate summary statistics and record counts by categorical group
+#calculate summary statistics and record counts by categorical group
 def summarise_by_group(df, group_col, value_col):
-    return (#return the grouped summary as a new DataFrame
+    return(#return the grouped summary as a new DataFrame
         df.groupby(group_col)[value_col]
         .agg(
             count = "size",
@@ -224,6 +229,7 @@ def summarise_by_group(df, group_col, value_col):
         )
         .reset_index() #convert the grouped index back into a regular column
     )
+
 
 #select records based on specified criteria, return a DataFrame - filtering and subsetting - Data selection
 def filter_data(df, filters):
@@ -248,6 +254,7 @@ def plot_distribution(df, value_col):
 #notebook call
 fig = plot_distribution(clean_df, "charges")
 plt.show()
+
 
 #compare charge distributions across groups - visualisation
 def plot_group_box(df, group_col, value_col):
