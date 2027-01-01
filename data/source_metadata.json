@@ -1,0 +1,10 @@
+{
+    "source_url": "https://www.kaggle.com/datasets/willianoliveiragibin/healthcare-insurance",
+    "original_filename": "insurance.csv",
+    "download_date": "23/11/2026",
+    "description": "Healthcare insurance dataset used to explore relationships between demographic characteristics, lifestyle factors and recorded insurance charges.",
+    "license_or_permission": "MIT License",
+    "permission_confirmed": true,
+    "currency_or_units": "Not stated by source",
+    "coverage": "The dataset contains 1,338 records covering age, sex, BMI, number of children, smoking status, geographical region and recorded insurance charges."
+}
