@@ -5,9 +5,9 @@ from pathlib import Path
 
 required_columns = ["age", "sex", "bmi", "children", "smoker", "region", "charges"]
 
-age_labels = ["18-29", "30-39", "40-49", "50-59", "60+"]
+age_labels = ["Under 18", "18-29", "30-39", "40-49", "50-59", "60+"]
 
-age_bins = [18, 30, 40, 50, 60, float("inf")]
+age_bins = [0, 18, 30, 40, 50, 60, float("inf")]
 
 numeric_columns = ["age", "bmi", "children", "charges"]
 
@@ -31,6 +31,9 @@ raw_df = load_csv("data/raw/insurance.csv")
 
 #Inspect - display sample data, shape, dtypes, nulls, duplicates and categories
 def inspect_data(df):
+    print(f"Summary of DataFrame:")
+    df.info()
+    print()
     print(f"Number of rows:\n{df.shape[0]}\n")
     print(f"Number of columns:\n{df.shape[1]}\n")
     print(f"First 5 rows:\n{df.head()}\n")
@@ -40,7 +43,7 @@ def inspect_data(df):
     print(f"Summary statistics:\n{df.describe().round(2)}\n")
     print(f"Duplicate count: {df.duplicated().sum()}\n")
     print(f"Duplicates:\n{df[df.duplicated(keep=False)]}\n")
-    # Display unique categorical values to identify inconsistencies before data cleaning
+    print(f"Display unique categorical values to identify inconsistencies before data cleaning")
     for col in ["sex", "smoker", "region"]:
         print(f"{col}: --> {df[col].unique().tolist()}")
 
@@ -57,15 +60,14 @@ def clean_data(df):
     #standardise numerical columns
     for col in numeric_columns:
         clean[col] = pd.to_numeric(clean[col], errors="coerce")
-    #drop duplicates    
-    clean = clean.drop_duplicates() #state reason for dropping duplicates
-    
+    # Retain duplicate rows as there is no unique patient identifier
+    # to confirm whether matching records represent the same individual.
     return clean
 
 clean_df = clean_data(raw_df)
 
 
-#Create a DataFrame of Boolean flags
+#Create a list of Boolean flags
 def validate_data_enhanced(df):
     # Deep copy to prevent Side effects
     df_check = df.copy(deep=True)
@@ -74,10 +76,10 @@ def validate_data_enhanced(df):
     # 1. Null/Missing Check across any required columns
     flags["missing_values"] = df_check[required_columns].isnull().any(axis=1)
 
-    # 2. Age Validation: Numeric float vs int check & matching bounds
-    # Handles checking age between 18 and 100, and ensuring it has no fractional part
-    min_age, max_age = age_bins[0], age_bins[-2] # using defined age_bins boundaries dynamically
-    flags["invalid_age"] = (~df_check["age"].between(min_age, max_age)) | (df_check["age"] % 1 != 0)
+    # 2. Age Validation: 
+    # Validate age independently of age band boundaries
+    # Flag missing, negative or non-whole-number ages
+    flags["invalid_age"] = (df_check["age"].isna() | (df_check["age"] < 0) | (df_check["age"] % 1 != 0))
 
     # 3. BMI Validation: BMI must be numeric and positive
     flags["invalid_bmi"] = ~(df_check["bmi"] > 0) | df_check["bmi"].isnull()
