@@ -1,5 +1,65 @@
 # Healthcare Insurance Cost Analysis
 
+## Project links ‡
+
+| Resource | URL |
+| --- | --- |
+| **GitHub repository** | **https://github.com/MarwaEgal/healthcare_insurance_cost_analysis_** |
+| **Live Streamlit dashboard** | **PASTE DEPLOYED STREAMLIT URL HERE** |
+
+[Findings](#findings) · [Business questions](#analytical-questions) · [Setup](#setup) · [Assessment guide](#assessment-guide) · [References](#references)
+
+## Findings
+
+*‡ Calculated from `data/cleaned/insurance_cleaned.csv` using all 1,338 records. The source does not specify a currency. Figures refer to recorded charges.*
+
+The overall mean was **13,270.42** and the median was **9,382.03**. For planning, the mean helps quantify the effect of high charges, while the median describes the midpoint of the distribution.
+
+### 1. How charges differ by smoking status ‡
+
+| Smoking status | Records | Mean | Median | Middle 50% of charges |
+| --- | ---: | ---: | ---: | ---: |
+| Smoker | 274 | 32,050.23 | 34,456.35 | 20,826.24 – 41,019.21 |
+| Non-smoker | 1,064 | 8,434.27 | 7,345.41 | 3,986.44 – 11,362.89 |
+
+The lower quartile for smokers exceeded the upper quartile for non-smokers. The difference therefore extends into the middle of both distributions. These figures alone cannot establish how much of the difference is attributable to smoking.
+
+### 2. Age, BMI and charges ‡
+
+Across all records, charges showed a stronger positive linear association with age (Pearson’s r = 0.30) than with BMI (r = 0.20). Both correlations are unadjusted. Comparing scatter plots by smoking status helps assess how much variation the overall figures conceal.
+
+### 3. Regional comparisons ‡
+
+| Region | Records | Mean | Median |
+| --- | ---: | ---: | ---: |
+| Northeast | 324 | 13,406.38 | 10,057.65 |
+| Northwest | 325 | 12,417.58 | 8,965.80 |
+| Southeast | 364 | 14,735.41 | 9,294.13 |
+| Southwest | 325 | 12,346.94 | 8,798.59 |
+
+The Southeast had the highest mean, while the Northeast had the highest median. The regional ranking also changed within subgroups.
+
+- **Smoking status.** The highest mean among smokers was in the Southeast (34,845.00, 91 records). Among non-smokers it was in the Northeast (9,165.53, 257 records).
+- **Age.** In the Southeast, the median ranked lowest among the four regions for ages 18–29 (2,867.12) and highest for ages 60 and over (14,474.68).
+
+**Planning implication.** Compare regional results within age and smoking groups before deciding which differences warrant further investigation. The dataset cannot explain whether the differences reflect treatment needs, service use or prices.
+
+### Sensitivity to high charges ‡
+
+The upper outlier threshold was the third quartile plus 1.5 times the interquartile range. Temporarily excluding the 139 records above it reduced the mean to 9,927.75 and the median to 8,410.05. The mean was more sensitive to high charges. The main results retain these records because their size alone does not establish an error.
+
+## Assessment guide
+
+*‡ Use this guide to locate the evidence for each task.*
+
+| Criteria | Where to look |
+| --- | --- |
+| 1.1 | [Applications of data analytics](#researching-the-applications-of-data-analytics) |
+| 1.2 | [Business understanding](#business-understanding), [data challenges](#data-challenges) and [AI opportunities](#realistic-ai-opportunities) |
+| 2.1–2.3 | [Notebook](healthcare_analysis.ipynb) for preparation, validation, code review and charts. Dashboard entry point is `app.py`. |
+| 3.1–3.3 | Task 3 in the notebook for the AI log. Use the [findings](#findings) and limitations below to check the management narrative. |
+| 4.1–4.2 | [Data sources and limitations](#data-sources-and-limitations), [data dictionary](docs/data_dictionary.xlsx) and [setup](#setup) |
+
 ## Introduction and project rationale
 
 This project sets out to explore and understand how recorded medical insurance charges are associated with personal attributes and geographical regions. I will be analysing recorded charges rather than assuming that they represent insurance premiums. This is important as the dataset does not clearly distinguish the nature of the recorded charges. This presents a data interpretation limitation arising from insufficient information about the dataset and its variables.
@@ -89,7 +149,7 @@ In a real-world healthcare setting, a more comprehensive cost comparison would b
 
 A real-world example of population segmentation is demonstrated by Yan et al. (2018) in their study A systematic review of the clinical application of data-driven population segmentation analysis.
 
-Yan et al. (2018) conducted a systematic review of 216 studies examining how data-driven segmentation techniques were applied to divide populations into smaller groups with similar healthcare characteristics. This approach can support healthcare planning, targeted interventions and resource allocation. link.springer.com
+Yan et al. (2018) conducted a systematic review of 216 studies examining how data-driven segmentation techniques were applied to divide populations into smaller groups with similar healthcare characteristics. This approach can support healthcare planning, targeted interventions and resource allocation.
 
 A simpler application of population segmentation within this project involves grouping individuals into predefined age bands and smoking categories. This will allow me to examine whether differences in median recorded charges between smokers and non-smokers are consistent across different age groups.
 
@@ -98,6 +158,8 @@ The analysis will also consider subgroup sizes, proportions and distributions of
 A benefit of population segmentation is that it can reveal patterns that an overall statistical summary may conceal. However, a limitation is that the choice of age boundaries can influence the patterns observed. Therefore, the analysis should explain how the age bands were defined and report the number of records within each subgroup. Smaller subgroups may also produce less reliable comparisons.
 
 Population segmentation can be applied using different approaches, depending on the available data and analytical objectives. These include rule-based segmentation, data-driven segmentation and clinical segmentation. ‡
+
+Rule-based grouping makes the age and smoking categories easy to reproduce. Clinical segmentation would also require information such as diagnoses, treatment history and healthcare use, which the CSV does not contain. ‡
 
 ### Application 3 – Expense Estimation and Planning
 
@@ -149,22 +211,89 @@ However, additional information, including dated expenditure records and clinica
 
 Within the current project, generative AI will be used to assist with code reviews, debugging and drafting management summaries. I will independently verify the outputs against my Python calculations before accepting them. ‡
 
+## Data sources and limitations
+
+*‡ Source details from [source_metadata.json](data/raw/source_metadata.json) and checks on the raw and cleaned files.*
+
+- **Source.** [Healthcare Insurance on Kaggle](https://www.kaggle.com/datasets/willianoliveiragibin/healthcare-insurance), downloaded on 23 November 2026 as `insurance.csv`.
+- **Permissions.** The project metadata records the MIT License and marks permission as confirmed. Check the dataset page for the applicable notice before redistributing the CSV.
+- **Data flow.** The notebook reads the original CSV, checks data types, missing values and categories, then creates `age_band`, `bmi_category` and `smoker_status`. It saves and reloads the cleaned CSV for analysis and dashboard use.
+- **Quality checks.** All seven source columns matched across both files. The cleaned file contains 1,338 rows and ten columns with no missing values. One pair of rows matches across all seven original fields. Both records were retained because there is no unique identifier to establish whether they represent the same individual.
+- **Scope.** The records contain no collection dates or clinical histories. They cannot establish a spending trend, explain individual treatment costs or demonstrate causation. The source does not establish that charges represent premiums.
+
+## Setup
+
+### Repository structure ‡
+
+Paths are relative to the project root. The table describes the expected layout for running the full project.
+
+| Path | Purpose |
+| --- | --- |
+| `README.md` | Business case, findings, instructions and submission links |
+| `data/raw/insurance.csv` | Original, unmodified download |
+| `data/raw/source_metadata.json` | Source, acquisition date and permissions |
+| `data/cleaned/insurance_cleaned.csv` | Processed records with the three derived fields |
+| `docs/data_dictionary.xlsx` | Definitions and validation rules for all ten fields |
+| `src/__init__.py` and `src/analysis.py` | Python package and reusable analysis functions |
+| `healthcare_analysis.ipynb` | Executable analysis, tests and explanations |
+| `app.py` | Streamlit dashboard entry point |
+| `requirements.txt` | Python dependencies |
+| `.gitignore` | Excludes local files such as the virtual environment |
+
+### Install the project on Windows ‡
+
+1. Install Python 3 and download the repository ZIP using the GitHub link above. Extract it and open the folder containing `README.md` in VS Code.
+2. If the raw CSV is absent, download the dataset from Kaggle, extract it and place `insurance.csv` in `data/raw/`. Keep this file unchanged.
+3. Open a PowerShell terminal in the project root. Create a virtual environment and install the packages listed in `requirements.txt`.
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+The analysis uses pandas, NumPy and Matplotlib. Streamlit runs the dashboard. For notebook execution in VS Code, install the Python and Jupyter extensions. If the environment lacks a kernel, run `.\.venv\Scripts\python.exe -m pip install ipykernel`.
+
+### Run and check the notebook ‡
+
+1. Open `healthcare_analysis.ipynb` and select the Python kernel from `.venv`.
+2. Restart the kernel and run every cell in order. Check the validation output and the age boundary tests.
+3. Confirm that `data/cleaned/insurance_cleaned.csv` contains 1,338 rows and ten columns. Save the notebook with the outputs visible.
+
+### Run the dashboard ‡
+
+With the cleaned file and `app.py` in place, run the following command from the project root.
+
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run app.py
+```
+
+Open the local URL printed in the terminal. With all filters selected, compare the record count, mean and median with the findings above. Select smokers only and check for 274 records and a median of 34,456.35. Confirm that clearing a filter produces a helpful message if no records remain.
+
 ## AI Acknowledgement
+
+The majority of this project was independently researched, developed and written by the author. This includes identifying the business problem, defining analytical questions, researching healthcare insurance applications, developing the analytical workflow and making decisions regarding data preparation and analysis.
+
+OpenAI ChatGPT was used as a supporting tool throughout the project to assist with proofreading, code debugging, technical understanding, document formatting and the refinement of selected content. AI also assisted with completing sections of this README and calculating summary statistics from the supplied dataset.
+
+The following symbols identify the extent of AI assistance throughout the documentation.
+
 
 | Symbol | Meaning |
 | --- | --- |
 | † | AI-assisted proofreading and grammar corrections |
 | ‡ | AI-assisted drafting and content refinement |
-| § | AI-assisted code development and debugging |
+| § | AI-assisted code development, debugging and optimisation |
 
 ## References
 
 1. Machireddy, J. (2022) Data Analytics in Health Insurance: Transforming Risk, Fraud, and Personalized Care. SSRN. Available at: [https://doi.org/10.2139/ssrn.5159635](https://doi.org/10.2139/ssrn.5159635)
 
-2. Centers for Medicare & Medicaid Services (2026) Projections of National Health Expenditures and Health Insurance Enrolment: Methodology and Model Specification. Updated 24 June 2026.
+2. Centers for Medicare & Medicaid Services (2026) Projections of National Health Expenditures and Health Insurance Enrolment: Methodology and Model Specification. Updated 24 June 2026. [CMS methodology report](https://www.cms.gov/research-statistics-data-and-systems/statistics-trends-and-reports/nationalhealthexpenddata/downloads/projectionsmethodology.pdf). ‡
 
 3. Xu, X., Shrestha, S.S., Trivers, K.F., Neff, L., Armour, B.S. and King, B.A. (2021) ‘U.S. healthcare spending attributable to cigarette smoking in 2014’, Preventive Medicine, 150, article 106529. [https://doi.org/10.1016/j.ypmed.2021.106529](https://doi.org/10.1016/j.ypmed.2021.106529).
 
 4. Yan, S., Kwan, Y.H., Tan, C.S., Thumboo, J. and Low, L.L. (2018) ‘A systematic review of the clinical application of data-driven population segmentation analysis’, BMC Medical Research Methodology, 18(1), article 121. [https://doi.org/10.1186/s12874-018-0584-9](https://doi.org/10.1186/s12874-018-0584-9).
 
 5. Shaikh, A. (2026) [Project methodology guidance]. Internal teaching material for the Level 4 Diploma in Data Analytics with Artificial Intelligence. New City College.
+
+6. willianoliveiragibin. [Healthcare Insurance](https://www.kaggle.com/datasets/willianoliveiragibin/healthcare-insurance). Kaggle dataset. Downloaded 23 November 2026. ‡
