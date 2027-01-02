@@ -26,8 +26,6 @@ def load_csv(path):
 # Read csv file into a DataFrame
     return pd.read_csv(path)
 
-raw_df = load_csv("data/raw/insurance.csv")
-
 
 #Inspect - display sample data, shape, dtypes, nulls, duplicates and categories
 def inspect_data(df):
@@ -64,10 +62,8 @@ def clean_data(df):
     # to confirm whether matching records represent the same individual.
     return clean
 
-clean_df = clean_data(raw_df)
 
-
-#Create a list of Boolean flags
+#Create a DataFrame of Boolean flags
 def validate_data_enhanced(df):
     # Deep copy to prevent Side effects
     df_check = df.copy(deep=True)
@@ -95,13 +91,6 @@ def validate_data_enhanced(df):
         flags[f"invalid_{col}"] = ~df_check[col].isin(categories)
 
     return flags
-
-# Run the enhanced validation
-enhanced_flags = validate_data_enhanced(clean_df)
-
-# Print a neat summary of anomalies found
-print("--- Validation Summary (Number of Anomalies Found) ---")
-print(enhanced_flags.sum())
 
 
 #Feature Engineering - create new features, e.g. age group, bmi category, smoker status.
@@ -135,9 +124,6 @@ def create_features(df):
     
     return df
 
-featured_df = create_features(clean_df)
-featured_df.head() 
-
 
 #Save cleaned CSV to a new file and reload it into a DataFrame and verify integrity - load stage of etl
 def save_and_reload(df, output_path):
@@ -150,26 +136,27 @@ def save_and_reload(df, output_path):
     #reload saved dataset
     reloaded_df = pd.read_csv(output_path)
 
+    # Restore categorical data types and their original ordering
+    for col in df.select_dtypes(include="category").columns:
+        reloaded_df[col] = pd.Categorical(
+        reloaded_df[col],
+        categories=df[col].cat.categories,
+        ordered=df[col].cat.ordered
+    )
+
     #validate that the reloaded DataFrame is identical to the original DataFrame
     if df.shape != reloaded_df.shape:
         raise ValueError("DataFram shape does not match")
 
-    #verify data values
+    # Verify that values and data types are preserved
     pd.testing.assert_frame_equal(
         df.reset_index(drop=True),
         reloaded_df,
-        check_dtype=False,
-        check_categorical=False
-)
+    )
 
     print("Dataset sucessfully saved and verified")
 
     return reloaded_df
-
-final_df = save_and_reload(
-    featured_df, 
-    "data/cleaned/insurance_cleaned.csv"
-)
 
 
 def identify_outliers(df, numeric_columns):
@@ -214,8 +201,6 @@ def summarise_values(df):
 
     return descriptive_stats
 
-summary_stats = summarise_values(final_df)
-
 
 #calculate statistics and record counts by categorical group, return DataFrame - comparitive analysis
 #calculate summary statistics and record counts by categorical group
@@ -253,9 +238,6 @@ def plot_distribution(df, value_col):
     ax.set_ylabel("Frequency")
     fig.tight_layout()
     return fig
-#notebook call
-fig = plot_distribution(clean_df, "charges")
-plt.show()
 
 
 #compare charge distributions across groups - visualisation
