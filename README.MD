@@ -44,9 +44,18 @@ The Southeast had the highest mean, while the Northeast had the highest median. 
 
 **Planning implication.** Compare regional results within age and smoking groups before deciding which differences warrant further investigation. The dataset cannot explain whether the differences reflect treatment needs, service use or prices.
 
-### Sensitivity to high charges ‡
+### Impact of High Charges ‡
 
-The upper outlier threshold was the third quartile plus 1.5 times the interquartile range. Temporarily excluding the 139 records above it reduced the mean to 9,927.75 and the median to 8,410.05. The mean was more sensitive to high charges. The main results retain these records because their size alone does not establish an error.
+The Interquartile Range (IQR) method identified 139 potential
+outliers above the upper boundary of 34,489.35, representing
+approximately 10.39% of the dataset.
+
+These observations were retained because unusually high medical
+insurance charges may represent legitimate expenditure.
+
+The mean and median are reported together because the mean is
+more sensitive to extreme values, whilst the median provides
+a more robust measure of typical recorded charges.
 
 ## Assessment guide
 
