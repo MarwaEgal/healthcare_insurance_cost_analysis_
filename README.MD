@@ -280,7 +280,7 @@ Open the local URL printed in the terminal. With all filters selected, compare t
 
 ## AI Acknowledgement
 
-The majority of this project was independently researched, developed and written by the author. This includes identifying the business problem, defining analytical questions, researching healthcare insurance applications, developing the analytical workflow and making decisions regarding data preparation and analysis.
+The majority of this project was researched, developed and written by the author. The business problem and assessment requirements were provided within the summative assessment brief. The author researched the applications of data analytics in healthcare insurance, interpreted the business requirements, developed the analytical workflow and made decisions regarding data preparation, validation, analysis and visualisation.
 
 OpenAI ChatGPT was used as a supporting tool throughout the project to assist with proofreading, code debugging, technical understanding, document formatting and the refinement of selected content. AI also assisted with completing sections of this README and calculating summary statistics from the supplied dataset.
 
